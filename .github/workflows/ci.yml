@@ -91,3 +91,34 @@ jobs:
 
           curl -fsS -X POST \
             "${RENDER_HOOK}&imgURL=${ENCODED_IMAGE}"
+
+
+  notify-ko:
+    needs: [test, image, deploy]
+    if: failure()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Notify Discord - failed
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          curl -fsS -X POST "$DISCORD_WEBHOOK" \
+            -H "Content-Type: application/json" \
+            -d "{\"content\":\"❌ Échec du pipeline excuses-as-a-service (sha ${GITHUB_SHA:0:7}) : ${RUN_URL}\"}"
+
+  notify-ok:
+    needs: [test, image, deploy]
+    if: success()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Notify Discord - success
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          curl -fsS -X POST "$DISCORD_WEBHOOK" \
+            -H "Content-Type: application/json" \
+            -d "{\"content\":\" Déploiement réussi sur Render pour excuses-as-a-service (sha ${GITHUB_SHA:0:7}) : ${RUN_URL}\"}"
