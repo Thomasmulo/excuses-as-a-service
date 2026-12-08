@@ -1,6 +1,8 @@
 # Première étape : compilation
 FROM node:24-alpine AS build
 
+LABEL org.opencontainers.image.source="https://github.com/Thomasmulo/excuses-as-a-service"
+
 WORKDIR /app
 
 COPY package*.json ./
