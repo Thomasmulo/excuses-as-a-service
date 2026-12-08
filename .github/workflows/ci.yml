@@ -73,3 +73,31 @@ jobs:
             .
 
           docker push "${IMAGE}:${TAG}"
+
+  deploy:
+    needs: image
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Render deploy
+        run: |
+          IMAGE="ghcr.io/thomasmulo/excuses-as-a-service:sha-${GITHUB_SHA:0:7}"
+          ENCODED_IMAGE=$(python3 -c "import urllib.parse, os; print(urllib.parse.quote(os.environ['IMAGE'], safe=''))")
+          curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}&imgURL=${ENCODED_IMAGE}"
+
+      - name: Wait for /version
+        run: |
+          for i in $(seq 1 18); do
+            BODY="$(curl -fsS "${{ vars.APP_URL }}/version" || true)"
+            echo "essai $i : $BODY"
+
+            if echo "$BODY" | grep -q "${GITHUB_SHA:0:7}"; then
+              echo "Version déployée"
+              exit 0
+            fi
+
+            sleep 10
+          done
+
+          echo "La version attendue n'est pas arrivée"
+          exit 1
